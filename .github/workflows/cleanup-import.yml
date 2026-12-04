@@ -1,0 +1,37 @@
+name: Normalize initial web import
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Remove identical root duplicates from initial web upload
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import subprocess
+          root = Path('.')
+          tracked = subprocess.check_output(['git', 'ls-files', '-z']).decode().split('\0')
+          nested = [Path(p) for p in tracked if '/' in p and not p.startswith('media/')]
+          removed = []
+          for name in sorted({p.name for p in nested}):
+              candidate = root / name
+              if candidate.is_file() and any(p.name == name and p.read_bytes() == candidate.read_bytes() for p in nested):
+                  subprocess.run(['git', 'rm', '--', name], check=True)
+                  removed.append(name)
+          print(f'Removed {len(removed)} identical root duplicates; canonical source folders preserved.')
+          PY
+      - name: Commit normalized source tree
+        run: |
+          if ! git diff --cached --quiet; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -m 'Normalize source tree after initial browser upload'
+            git push
+          fi
