@@ -1,0 +1,17 @@
+node_modules/
+.pnpm-store/
+dist/
+build/
+.env
+.env.*
+!.env.example
+.project-config.json
+.manus-logs/
+.webdev/
+client/public/__manus__/
+*.log
+*.tsbuildinfo
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
